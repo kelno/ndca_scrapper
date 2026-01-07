@@ -1,7 +1,8 @@
 [project]
 name = "scrap"
 version = "0.1.0"
-description = "Add your description here"
+description = "Quick & dirty website scrapper"
+authors = [{ name = "Kelno", email = "kelnowm@gmail.com" }]
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
