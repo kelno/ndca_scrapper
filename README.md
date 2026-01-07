@@ -1,5 +1,8 @@
 # NCDA Scrapper
 
+Quick and diry website scrapper for https://www.adc-ne.ch/adcn.  
+
+
 ## Usage
 Run:
 
