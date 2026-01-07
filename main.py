@@ -77,7 +77,8 @@ def scrape_page(url, base_domain, visited_urls):
         # Follow internal links
         for link in soup.find_all("a", href=True):
             href = link["href"]
-            if is_valid_url(full_url, base_domain):
+            full_url = urljoin(url, href) # type: ignore
+            if is_valid_url(full_url, base_domain) and not str(full_url).endswith(".pdf"):
                 scrape_page(full_url, base_domain, visited_urls)
 
     except Exception as e:
