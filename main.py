@@ -22,8 +22,8 @@ def is_valid_url(url, base_domain):
 def sanitize_filename(filename) -> str:
     return os.path.basename("".join(c if c.isalnum() else "_" for c in filename))
 
-def generate_filename(title_elem, parsed_url):
-    if title_elem:
+def generate_filename(elements, parsed_url):
+    if title_elem := elements.find("span"): # Use first span as title. Seems to work for all cases I've seen
         elem_text = title_elem.get_text()
         return f"{sanitize_filename(elem_text)}.txt"
 
@@ -32,17 +32,15 @@ def generate_filename(title_elem, parsed_url):
 
     return f"{sanitize_filename(parsed_url)}.txt"
 
-def extract_tbody_text(soup, page_url):
-    """Extract text inside <tbody> tags and save to a file."""
-    tbody_elements = soup.find(class_="cadre-centre")
-    if not tbody_elements:
+def extract_main_text(soup, page_url):
+    """Extract text and save to a file."""
+    main_elements = soup.find(class_="cadre-centre")
+    if not main_elements:
         return
-
-    title = tbody_elements.find("span") # Use first span as title. Seems to work for all cases I've seen
 
     # Create a filename based on the page URL
     parsed_url = urlparse(page_url)
-    filename = generate_filename(title, parsed_url) 
+    filename = generate_filename(main_elements, parsed_url)
 
     output_dir = Path("output")
     if not output_dir.exists():
@@ -53,8 +51,8 @@ def extract_tbody_text(soup, page_url):
         logging.debug(f"Writing file {filename}")
         file.write(page_url)
         file.write("\n\n")
-        for tbody in tbody_elements:
-            file.write(tbody.get_text(separator="\n", strip=True))
+        for elem in main_elements:
+            file.write(elem.get_text(separator="\n", strip=True))
             file.write("\n\n")
 
 
@@ -65,7 +63,7 @@ def scrape_page(url, base_domain, visited_urls):
 
     logging.debug(f"Scrapping {url}")
     try:
-        
+
         response = requests.get(url, timeout=60) # because website be slowww
         if response.status_code != 200:
             logging.error(f"Failed {url}:{response.status_code}")
@@ -74,13 +72,11 @@ def scrape_page(url, base_domain, visited_urls):
         soup = BeautifulSoup(response.text, "html.parser")
         visited_urls.add(url)
 
-        # Extract and save <tbody> text
-        extract_tbody_text(soup, url)
+        extract_main_text(soup, url)
 
         # Follow internal links
         for link in soup.find_all("a", href=True):
             href = link["href"]
-            full_url = urljoin(url, href)
             if is_valid_url(full_url, base_domain):
                 scrape_page(full_url, base_domain, visited_urls)
 
@@ -89,7 +85,7 @@ def scrape_page(url, base_domain, visited_urls):
 
 
 def main():
-    start_url = "https://www.adc-ne.ch/adcn"  # Replace with the target website
+    start_url = "https://www.adc-ne.ch/adcn"
     base_domain = urlparse(start_url).netloc
     visited_urls = set()
 
